@@ -425,6 +425,51 @@ C#によるサンプル：
 `compensationCircuit.outputs` の各出力では、`magnitude` と `unit` は両方を指定するか、両方を省略します。
 測定値の `compensationCircuitOutputs` では、`nominalValue` は必須ですが、公称値がない場合は `null` を指定できます。
 
+### 4.1.1) 補償抵抗（R1～R4）
+
+抵抗補償の場合、計算された抵抗値は `compensationMethods.compensationCircuit.outputs` に記録されます。`R1` または `R2` は温度によるゼロ点信号の変動（TKN）を補償し、`R3` または `R4` は基準温度で残るゼロ点オフセットを補正します。校正カードの `R1 (+)`、`R2 (-)` の符号は補償方法の違いを示すものであり、抵抗値が負であることを意味しません。
+
+エクスポートされる抵抗位置は校正設定によって異なり、すべてのデータに4種類の抵抗が含まれるわけではありません。各抵抗の値は `magnitude` と `unit` の組み合わせで表されます。
+
+```json
+{
+  "description": "ResistorCompensation",
+  "outputs": {
+    "R1": {"description": "R1", "magnitude": 820000.0, "unit": "Ohm"},
+    "R4": {"description": "R4", "magnitude": 22.0, "unit": "Ohm"}
+  }
+}
+```
+
+### 4.1.2) 温度補償（TKN）の結果
+
+各温度試験点の測定は `measurements` に記録されます。目標温度は `environmentTarget.temperature`、実際の温度、気圧、電源は記録がある場合 `environment` に入ります。`raw.signal` は補償前のゼロ点信号です。ブリッジ抵抗は `raw.bridgeResistance` に記録されます。校正カードの値と照合するときは、対応する温度の測定点を参照してください。`reference` は通常 `DBA_..._TKN` で識別されます。
+
+補償後の結果は `compensated.compensationCircuitOutputs` に記録されます。
+
+| JSONキー | 校正カードでの意味 |
+| --- | --- |
+| `ZeroR12` | 選択した `R1` または `R2` だけを適用したゼロ点信号（カードの `R1/R2` 列） |
+| `Zero` | 温度補償とオフセット補償の両方を適用したゼロ点信号（カードの `Comp` 列）。基準温度ではカードに記載された計算済みオフセットに相当します。 |
+| `ZeroFS` | 両方の補償を適用した後に残る温度によるゼロ点誤差（カードの `dZero` 列） |
+
+カードに記載された基準温度の値は、その温度に対応する測定点で確認してください。
+
+### 4.1.3) 直線性データと感度
+
+直線性試験の各測定点では、`environmentTarget.pressure` に目標圧力、記録がある場合 `environment.pressure` に実際の試験圧力が記録されます。`raw.signal` は各圧力点での信号変化です。目標温度と実際の試験条件は、記録がある場合それぞれ `environmentTarget` と `environment` に入ります。`reference` が `DBA_..._LIN` の測定点が直線性試験のデータです。
+
+計算された直線性と感度は、利用可能な場合 `compensated.compensationCircuitOutputs` に記録されます。
+
+| JSONキー | 校正カードでの意味 |
+| --- | --- |
+| `LNORM_Linearity` | ゼロを通る最適直線を基準とした非直線性（Lnorm） |
+| `LBFSL_Linearity` | 切片を許容する最適直線を基準とした非直線性（Lbfsl） |
+| `LNORM_Sensitivity`、`LBFSL_Sensitivity` | それぞれの直線に対応する感度 |
+| `Sensitivity_effective` | `R1` または `R2` で補償した、室温における圧力センサーの実効感度 |
+
+`measuredValue.unit` で単位を確認してください。JSONキー名から単位を推測しないでください。`nominalValue` が `null` の場合は公称値がないことを示し、ゼロを意味しません。
+
 ---
 
 ## 5. サンプルソフトウェア

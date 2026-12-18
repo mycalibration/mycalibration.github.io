@@ -792,7 +792,8 @@ The **environment** object contains the actual (real) conditions during the meas
 **Subfields:**  
 - **pressure**: Object with `magnitude` and `unit`  
 - **temperature**: Object with `magnitude` and `unit`  
-- **barometer**: Object with `magnitude` and `unit` (atmospheric pressure)  
+- **barometer**: Atmospheric pressure at the measurement point
+- **supply**: Actual electrical supply at the measurement point, when recorded. Unlike `header.electricSupply`, this is not the nominal supply specification.
   
 Example:  
 ```json  
@@ -830,7 +831,7 @@ The difference between **environment** and **environmentTarget** indicates the d
 The **raw** object contains uncompensated, raw measurement values directly from the sensor:  
   
 **Subfields:**  
-- **bridgeResistance**: Object with `magnitude` (typically in ohms) and `unit`  
+- **bridgeResistance** (called **Rb** in some resistor-compensation exports): Bridge resistance at the measurement point, typically reported in `Ohm`
 - **signal**: Object with `magnitude` (e.g., in mV or mA) and `unit`  
   
 Example:  
@@ -850,7 +851,7 @@ The **compensated** object contains measurement data produced by applying compen
 **Structure:**  
 - **compensationCircuitOutputs**: Object containing named outputs (e.g., "P1", "TOB1")  
   - Each output has:  
-    - **measuredValue**: Object with `magnitude` and `unit` (the calculated compensated value)  
+    - **measuredValue**: Reported result with `magnitude` and `unit`; this can be a calculated value
     - **nominalValue**: Required; either an object with `magnitude` and `unit` (the expected ideal value) or `null` when no nominal value is available
 - **mathematicalModels**: Optional object containing compensated values for each applicable mathematical model  
   
@@ -870,6 +871,31 @@ Example:
 }  
 ```  
   
+##### 4.2.3.6) Temperature and linearity tests for resistor compensation
+
+**Temperature-related zero-point tests (`_TKN`).** Each temperature test point can record the target temperature in `environmentTarget.temperature` and the actual temperature, atmospheric pressure, and electrical supply in `environment`. `raw.signal` is the uncompensated zero-point signal. To match a value on the calibration card, such as the bridge resistance, use the record for the corresponding temperature point.
+
+The following calibration-card results are reported in `compensated.compensationCircuitOutputs` for the temperature point:
+
+| JSON key | Calibration-card result |
+| --- | --- |
+| `ZeroR12` | Zero-point signal after applying the selected `R1` or `R2` correction only (card column `R1/R2`). |
+| `Zero` | Zero-point signal after applying both the temperature and offset corrections (card column `Comp`). At the reference temperature, this is the calculated offset shown on the card. |
+| `ZeroFS` | Residual temperature-related zero-point error after both corrections (card column `dZero`). |
+
+**Linearity tests (`_LIN`).** At each pressure test point, `environmentTarget.pressure` gives the target pressure, `environment.pressure` gives the reported test pressure, and `raw.signal` gives the signal change at that pressure. Target temperature and actual test conditions follow the same `environmentTarget` / `environment` split where recorded.
+
+When available, the calculated linearity and sensitivity results are also reported in `compensated.compensationCircuitOutputs`:
+
+| JSON key | Meaning |
+| --- | --- |
+| `LNORM_Linearity` | Nonlinearity relative to a best-fit straight line constrained to pass through zero. |
+| `LBFSL_Linearity` | Nonlinearity relative to a best-fit straight line that need not pass through zero. |
+| `LNORM_Sensitivity`, `LBFSL_Sensitivity` | Sensitivity values for the corresponding fits. |
+| `Sensitivity_effective` | Effective sensor sensitivity at room temperature with the selected `R1` or `R2` correction applied. |
+
+Read `measuredValue.unit` rather than inferring the unit from the key. When no nominal value is available, `nominalValue` can be `null`; it does not mean zero.
+
 #### 4.2.4) CompensationMethods  
   
 The **compensationMethods** object contains information about different compensation methods used to correct sensor readings.  
@@ -914,11 +940,11 @@ The **compensationCircuit** object describes the compensation circuit configurat
   
 **Structure:**  
 - **description**: Description or identifier of the compensation circuit (often contains the product number)  
-- **outputs**: Object containing named output channels  
+- **outputs**: Object containing named circuit entries, such as measurement channels or compensation resistors
   - Each output has a **description** field explaining what it represents (e.g., `"Pressure 1"`, `"Temperature 1"`)  
   - An output may also have **magnitude** and **unit**. Include both or omit both.
   
-The output names (e.g., `"P1"`, `"TOB1"`) correspond to the names used in the **compensated** section of measurements.  
+For measurement channels such as `P1` and `TOB1`, the same names are used in the **compensated** section of measurements. Resistor entries describe the circuit settings, not the per-measurement results.
   
 Example:  
 ```json  
@@ -931,14 +957,35 @@ Example:
 }  
 ```  
   
+###### 4.2.4.2.1) Compensation resistors (R1-R4)
+
+For resistor compensation, look for the calculated resistor values in `compensationMethods.compensationCircuit.outputs`:
+
+| Resistor positions | Purpose |
+| --- | --- |
+| `R1` or `R2` | Compensates for temperature-related drift of the sensor's zero-point signal (TKN). The calibration card labels the alternatives `R1 (+)` and `R2 (-)`; these signs do not indicate negative resistance values. |
+| `R3` or `R4` | Corrects the remaining zero-point offset at the reference temperature. |
+
+The resistor positions reported depend on the calibration setup. Do not expect every export to use all four positions. In schema 1.1.0, a resistance value is stored as `magnitude` and `unit` together. For example, a `compensationCircuit` using `R1` and `R4` could look like this:
+
+```json
+{
+  "description": "ResistorCompensation",
+  "outputs": {
+    "R1": {"description": "R1", "magnitude": 820000.0, "unit": "Ohm"},
+    "R4": {"description": "R4", "magnitude": 22.0, "unit": "Ohm"}
+  }
+}
+```
+
 #### 4.2.5) Complete Structure Overview  
   
 The data flows as follows:  
   
 1. **Raw sensor readings** (bridgeResistance, signal)  
 2. **Compensation methods** apply mathematical models and coefficients.  
-3. **Compensated outputs** contain pressure and temperature values.  
-4. **Nominal values** provide the expected values for comparison.  
+3. **Compensated outputs** can include pressure, temperature, or calibration results such as zero offset and linearity.
+4. **Nominal values**, when available, provide the expected values for comparison.
   
 ---  
   
