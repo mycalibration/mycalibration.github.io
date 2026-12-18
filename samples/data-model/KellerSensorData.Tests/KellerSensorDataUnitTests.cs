@@ -1,5 +1,7 @@
 using System;
 using KellerSensorDataExchange;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Xunit;
 
 namespace KellerSensorData.Tests;
@@ -30,5 +32,61 @@ public class KellerSensorDataUnitTests
         });
 
         Assert.Null(exception);
+    }
+
+    [Theory]
+    [InlineData("{\"description\":\"Output\"}", null, null)]
+    [InlineData("{\"description\":\"Output\",\"magnitude\":0.0,\"unit\":\"VDC\"}", 0.0, PhysicalUnit.VDC)]
+    public void CircuitOutput_RoundTripsOptionalQuantity(string json, double? magnitude, PhysicalUnit? unit)
+    {
+        var output = JsonConvert.DeserializeObject<CompensationCircuitOutput>(json, Converter.Settings)!;
+
+        Assert.Equal(magnitude, output.Magnitude);
+        Assert.Equal(unit, output.Unit);
+        Assert.True(JToken.DeepEquals(JObject.Parse(json), JObject.Parse(JsonConvert.SerializeObject(output, Converter.Settings))));
+    }
+
+    [Theory]
+    [InlineData("{\"description\":\"Output\",\"magnitude\":0.0}")]
+    [InlineData("{\"description\":\"Output\",\"unit\":\"VDC\"}")]
+    [InlineData("{\"description\":\"Output\",\"magnitude\":null,\"unit\":null}")]
+    public void CircuitOutput_RejectsInvalidQuantity(string json)
+    {
+        var exception = Record.Exception(() =>
+            JsonConvert.DeserializeObject<CompensationCircuitOutput>(json, Converter.Settings));
+
+        Assert.IsType<JsonSerializationException>(exception?.GetBaseException());
+    }
+
+    [Fact]
+    public void CircuitOutput_CannotSerializeAnIncompleteQuantity()
+    {
+        var output = new CompensationCircuitOutput { Description = "Output", Magnitude = 0 };
+
+        var exception = Record.Exception(() => JsonConvert.SerializeObject(output, Converter.Settings));
+
+        Assert.IsType<JsonSerializationException>(exception?.GetBaseException());
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("{\"magnitude\":1.0,\"unit\":\"bar\"}")]
+    public void CircuitOutputValue_RoundTripsRequiredNominalValue(string nominalValue)
+    {
+        var json = $"{{\"measuredValue\":{{\"magnitude\":0.99,\"unit\":\"bar\"}},\"nominalValue\":{nominalValue}}}";
+        var output = JsonConvert.DeserializeObject<CompensationCircuitOutputValue>(json, Converter.Settings)!;
+
+        Assert.Equal(nominalValue == "null", output.NominalValue is null);
+        var serialized = JObject.Parse(JsonConvert.SerializeObject(output, Converter.Settings));
+        Assert.True(JToken.DeepEquals(JToken.Parse(nominalValue), serialized["nominalValue"]));
+    }
+
+    [Fact]
+    public void CircuitOutputValue_RejectsMissingNominalValue()
+    {
+        const string json = "{\"measuredValue\":{\"magnitude\":0.99,\"unit\":\"bar\"}}";
+
+        Assert.Throws<JsonSerializationException>(() =>
+            JsonConvert.DeserializeObject<CompensationCircuitOutputValue>(json, Converter.Settings));
     }
 }

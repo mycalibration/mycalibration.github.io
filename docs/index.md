@@ -374,11 +374,11 @@ Here is a C# example:
   
   
 ### 4.1) Overview  
-The JSON schema can be downloaded [here](https://github.com/mycalibration/mycalibration.github.io/blob/main/schema/keller-sensor-data.schema.json) and converted to other formats with [Swagger Editor](https://editor.swagger.io/).  
+The JSON schema can be downloaded [here](https://github.com/mycalibration/mycalibration.github.io/blob/main/schema/keller-sensor-data.schema.v1.1.0.json) and converted to other formats with [Swagger Editor](https://editor.swagger.io/).  
   
 | Root object | Explanation |  
 | ------------ | ------------ |  
-| version | Schema version using semantic versioning (`MAJOR.MINOR.PATCH`), e.g., `1.0.0` |  
+| version | Schema version using semantic versioning (`MAJOR.MINOR.PATCH`), e.g., `1.1.0` |
 | header | Metadata identifying the sensor data |  
 | compensationMethods | Mathematical compensation model and circuit data |  
 | measurements | Measurement points on the temperature/pressure calibration curve |  
@@ -411,7 +411,7 @@ The JSON schema can be downloaded [here](https://github.com/mycalibration/mycali
     <td class="tg-0lax">Version&nbsp;of the corresponding JSON Schema</td>  
     <td class="tg-0lax">Version&nbsp;for the schema with semantic versioning (MAJOR.MINOR.PATCH)</td>  
     <td class="tg-0lax">string</td>  
-    <td class="tg-0lax">"1.0.0"</td>  
+    <td class="tg-0lax">"1.1.0"</td>
   </tr>  
   <tr>  
     <td class="tg-0lax" rowspan="23">header&nbsp;*</td>  
@@ -673,7 +673,7 @@ This chapter explains the special fields in the JSON data structure, organized i
   
 #### 4.2.1) Version  
   
-The **version** field contains the schema version using semantic versioning (`MAJOR.MINOR.PATCH`), e.g., `"1.0.0"`.  
+The **version** field contains the schema version using semantic versioning (`MAJOR.MINOR.PATCH`), e.g., `"1.1.0"`.
   
 ![Version](./media/image-20250715-131339.png)  
   
@@ -851,7 +851,7 @@ The **compensated** object contains measurement data produced by applying compen
 - **compensationCircuitOutputs**: Object containing named outputs (e.g., "P1", "TOB1")  
   - Each output has:  
     - **measuredValue**: Object with `magnitude` and `unit` (the calculated compensated value)  
-    - **nominalValue**: Object with `magnitude` and `unit` (the expected ideal value)  
+    - **nominalValue**: Required; either an object with `magnitude` and `unit` (the expected ideal value) or `null` when no nominal value is available
 - **mathematicalModels**: Optional object containing compensated values for each applicable mathematical model  
   
 Example:  
@@ -916,6 +916,7 @@ The **compensationCircuit** object describes the compensation circuit configurat
 - **description**: Description or identifier of the compensation circuit (often contains the product number)  
 - **outputs**: Object containing named output channels  
   - Each output has a **description** field explaining what it represents (e.g., `"Pressure 1"`, `"Temperature 1"`)  
+  - An output may also have **magnitude** and **unit**. Include both or omit both.
   
 The output names (e.g., `"P1"`, `"TOB1"`) correspond to the names used in the **compensated** section of measurements.  
   
@@ -959,7 +960,7 @@ GitHub repository: [https://github.com/mycalibration/mycalibration.github.io/](h
     - [**/ConverterUsageSample/Program.cs**](https://github.com/mycalibration/mycalibration.github.io/blob/main/samples/json-to-csv/ConverterUsageSample/Program.cs) *- Example use of the converter.*  
     - [**/OnlineConverterBlazorApp**](https://github.com/mycalibration/mycalibration.github.io/tree/main/samples/json-to-csv/OnlineConverterBlazorApp/) *- Blazor WebAssembly example that converts JSON data to the legacy text formats.*  
   - [**/combined/WinFormsApp**](https://github.com/mycalibration/mycalibration.github.io/tree/main/samples/combined/WinFormsApp) *- Windows Forms demo app (C# with .NET 6) showing how to retrieve API data, deserialize it into C# objects, and convert it to the legacy TXT/CSV formats with the [**json-to-csv-converter**](https://github.com/mycalibration/mycalibration.github.io/tree/main/samples/json-to-csv/json-to-csv-converter/).*  
-- [**/schema/keller-sensor-data.schema.json**](https://github.com/mycalibration/mycalibration.github.io/blob/main/schema/keller-sensor-data.schema.json)  *- The myCalibration JSON schema*  
+- [**/schema/keller-sensor-data.schema.v1.1.0.json**](https://github.com/mycalibration/mycalibration.github.io/blob/main/schema/keller-sensor-data.schema.v1.1.0.json)  *- The myCalibration JSON schema*  
   
 - Online JSON-to-legacy-text converter: [https://mycalibration.github.io/converter](https://mycalibration.github.io/converter)  
   
@@ -979,7 +980,7 @@ GitHub repository: [https://github.com/mycalibration/mycalibration.github.io/](h
  Use the [Swagger/OpenAPI file](https://mycalibrationapi.azurewebsites.net/swagger/v1/swagger.json) to generate a client in your preferred language with a tool such as [Swagger Editor](https://editor.swagger.io/) (C#, Go, HTML, Java, JavaScript, Python, PHP, Scala, TypeScript, and others).  
   
 - ***I have the JSON files. How do I parse them to extract the information I need?***  
- The JSON files conform to a [JSON schema](https://github.com/mycalibration/mycalibration.github.io/blob/main/schema/keller-sensor-data.schema.json). This schema can be used to generate code that parses the data. See [JSON Schema's implementation list](https://json-schema.org/implementations.html#generators-from-schemas).  
+ The JSON files conform to a [JSON schema](https://github.com/mycalibration/mycalibration.github.io/blob/main/schema/keller-sensor-data.schema.v1.1.0.json). This schema can be used to generate code that parses the data. See [JSON Schema's implementation list](https://json-schema.org/implementations.html#generators-from-schemas).  
  [quicktype](https://app.quicktype.io/) was used to generate the [C# data classes](https://github.com/mycalibration/mycalibration.github.io/blob/main/samples/data-model/KellerSensorData.cs) that make JSON deserialization straightforward.  
  The [converter example](https://github.com/mycalibration/mycalibration.github.io/tree/main/samples/json-to-csv/json-to-csv-converter/myCalibration.Converters) demonstrates parsing the JSON and converting it to the legacy TXT/CSV formats.  
   

@@ -16,20 +16,21 @@ namespace KellerSensorDataExchange
     using System.Collections.Generic;
 
     using System.Globalization;
+    using System.Runtime.Serialization;
     using Newtonsoft.Json;
     using Newtonsoft.Json.Converters;
 
     /// <summary>
     /// JSON Schema for KELLER sensor calibration data
     /// </summary>
-    /// <remarks> keller-sensor-data.schema.json / SVN Revision 25 </remarks>
+    /// <remarks>keller-sensor-data.schema.v1.1.0.json</remarks>
     public partial class KellerSensorData
     {
         /// <summary>
         /// Version of the corresponding JSON Schema
         /// </summary>
         [JsonProperty("version")]
-        public string Version { get; set; } = "1.0.0";
+        public string Version { get; set; } = "1.1.0";
 
         [JsonProperty("header")]
         public Header Header { get; set; }
@@ -78,6 +79,24 @@ namespace KellerSensorDataExchange
     {
         [JsonProperty("description")]
         public string Description { get; set; }
+
+        [JsonProperty("magnitude", Required = Required.DisallowNull, NullValueHandling = NullValueHandling.Ignore)]
+        public double? Magnitude { get; set; }
+
+        [JsonProperty("unit", Required = Required.DisallowNull, NullValueHandling = NullValueHandling.Ignore)]
+        public PhysicalUnit? Unit { get; set; }
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context) => ValidateQuantity();
+
+        [OnSerializing]
+        private void OnSerializing(StreamingContext context) => ValidateQuantity();
+
+        private void ValidateQuantity()
+        {
+            if (Magnitude.HasValue != Unit.HasValue)
+                throw new JsonSerializationException("Compensation circuit output magnitude and unit must be specified together.");
+        }
     }
 
     /// <summary>
@@ -368,8 +387,10 @@ namespace KellerSensorDataExchange
         [JsonProperty("measuredValue")]
         public PhysicalQuantity MeasuredValue { get; set; }
 
-        [JsonProperty("nominalValue")]
-        public PhysicalQuantity NominalValue { get; set; }
+#nullable enable annotations
+        [JsonProperty("nominalValue", Required = Required.AllowNull, NullValueHandling = NullValueHandling.Include)]
+        public PhysicalQuantity? NominalValue { get; set; }
+#nullable restore annotations
     }
 
     /// <summary>

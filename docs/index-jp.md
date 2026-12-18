@@ -377,11 +377,11 @@ C#によるサンプル：
 
 ## 4. JSONスキーマ
 
-スキーマは [こちら](https://github.com/mycalibration/mycalibration.github.io/blob/main/schema/keller-sensor-data.schema.json) からJSON Schemaとしてダウンロードできます。また、[こちら](https://editor.swagger.io/) で様々なファイル形式に変換できます。
+スキーマは [こちら](https://github.com/mycalibration/mycalibration.github.io/blob/main/schema/keller-sensor-data.schema.v1.1.0.json) からJSON Schemaとしてダウンロードできます。また、[こちら](https://editor.swagger.io/) で様々なファイル形式に変換できます。
 
 | ルートオブジェクト         | 説明                                                                             |
 |--------------------------|----------------------------------------------------------------------------------|
-| Version                  | スキーマのバージョン文字列（セマンティックバージョニング、例："1.0.0"）         |
+| Version                  | スキーマのバージョン文字列（セマンティックバージョニング、例："1.1.0"）         |
 | Header                   | センサーデータを特定するためのメタ情報                                           |
 | CompensationMethods      | MathModデータ                                                                    |
 | Measurements             | T/P校正カーブの測定点                                                            |
@@ -392,7 +392,7 @@ C#によるサンプル：
 
 | ルートオブジェクト | オブジェクト         | スキーマ説明                                                       | 詳細                                      | 型      | 例                                       |
 |------------------|---------------------|--------------------------------------------------------------------|-------------------------------------------|---------|------------------------------------------|
-| version *        |                     | 対応するJSONスキーマのバージョン                                   | セマンティックバージョニング形式のバージョン | string  | "1.0.0"                                 |
+| version *        |                     | 対応するJSONスキーマのバージョン                                   | セマンティックバージョニング形式のバージョン | string  | "1.1.0"                                 |
 | header *         |                     | ヘッダー情報                                                       | 測定データ（measurements）を特定・管理するためのメタ情報 |         |                                          |
 |                  | creationDate        | ファイル作成日                                                     |                                           | string  | "2022-03-22"                             |
 |                  | orderTargetDispatchDate * | 注文の予定出荷日                                                |                                           | string  | "2022-03-15"                             |
@@ -422,6 +422,9 @@ C#によるサンプル：
 |                  | mathematicalModel   | 数理補償モデル                                                    |                                           | object  | {...}                                    |
 |                  | compensationCircuit | 補償回路                                                          |                                           | object  | {...}                                    |
 
+`compensationCircuit.outputs` の各出力では、`magnitude` と `unit` は両方を指定するか、両方を省略します。
+測定値の `compensationCircuitOutputs` では、`nominalValue` は必須ですが、公称値がない場合は `null` を指定できます。
+
 ---
 
 ## 5. サンプルソフトウェア
@@ -442,7 +445,7 @@ Githubリポジトリ: [https://github.com/mycalibration/mycalibration.github.io
     - [**/ConverterUsageSample/Program.cs**](https://github.com/mycalibration/mycalibration.github.io/blob/main/samples/json-to-csv/ConverterUsageSample/Program.cs)  *- コンバータの使用例*
     - [**/OnlineConverterBlazorApp**](https://github.com/mycalibration/mycalibration.github.io/blob/main/samples/json-to-csv/OnlineConverterBlazorApp/)  *- Blazor Web Assemblyアプリによる変換例*
   - [**/combined/WinFormsApp**](https://github.com/mycalibration/mycalibration.github.io/tree/main/samples/combined/WinFormsApp) *- Windows Forms デモアプリ（C#/.NET6） APIで取得したデータをC#オブジェクトへ変換し、旧CSV形式へ変換*
-- [**/schema/keller-sensor-data.schema.json**](https://github.com/mycalibration/mycalibration.github.io/blob/main/schema/keller-sensor-data.schema.json)  *- myCalibration用JSONスキーマ*  
+- [**/schema/keller-sensor-data.schema.v1.1.0.json**](https://github.com/mycalibration/mycalibration.github.io/blob/main/schema/keller-sensor-data.schema.v1.1.0.json)  *- myCalibration用JSONスキーマ*
 
 - オンライン「JSON → 旧テキストファイル」変換ツール: [https://mycalibration.github.io/converter](https://mycalibration.github.io/converter)
 
@@ -462,7 +465,7 @@ Githubリポジトリ: [https://github.com/mycalibration/mycalibration.github.io
   [swaggerファイル](https://mycalibrationapi.azurewebsites.net/swagger/v1/swagger.json)を使い、[https://editor.swagger.io/](https://editor.swagger.io/) などのジェネレータSWでお好きな言語（C#, Go, HTML, Java, Javascript, Python, PHP, Scala, Typescript等）のクライアントSWを自動生成できます。
 
 - ***JSONファイルを解析して必要な情報を取り出すには？***  
-  JSONファイルは [JSONスキーマ](https://github.com/mycalibration/mycalibration.github.io/blob/main/schema/keller-sensor-data.schema.json) に準拠しています。このスキーマを利用して解析コードを自動生成できます。詳細は[こちら](https://json-schema.org/implementations.html#generators-from-schemas)  
+  JSONファイルは [JSONスキーマ](https://github.com/mycalibration/mycalibration.github.io/blob/main/schema/keller-sensor-data.schema.v1.1.0.json) に準拠しています。このスキーマを利用して解析コードを自動生成できます。詳細は[こちら](https://json-schema.org/implementations.html#generators-from-schemas)  
   [https://app.quicktype.io/](https://app.quicktype.io/) を使って [C#データクラス](https://github.com/mycalibration/mycalibration.github.io/blob/main/samples/data-model/KellerSensorData.cs) を生成し、簡単にJSONをデシリアライズできます。  
   例として、[コンバータ例](https://github.com/mycalibration/mycalibration.github.io/tree/main/samples/json-to-csv/json-to-csv-converter/myCalibration.Converters) では、JSONデータを解析し、古いtxt/CSV形式に変換しています。
 
